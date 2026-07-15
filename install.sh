@@ -65,11 +65,11 @@ cat > "$PLIST" <<EOF
     <key>StandardErrorPath</key>
     <string>$STDERR_LOG</string>
 
-    <!-- Inherit a sane PATH so spicetify / homebrew tools are found -->
+    <!-- Inherit a sane PATH so spicetify (native or homebrew) is found -->
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <string>$HOME/.spicetify:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
         <key>HOME</key>
         <string>$HOME</string>
     </dict>

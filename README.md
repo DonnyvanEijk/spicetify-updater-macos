@@ -15,9 +15,9 @@ A lightweight macOS background daemon that watches for Spotify to open and autom
 
 - macOS
 - Python 3 (`python3` in PATH)
-- [spicetify](https://spicetify.app/docs/getting-started) installed via Homebrew at `/opt/homebrew/bin/spicetify`
+- [spicetify](https://spicetify.app/docs/getting-started) installed either the native way (`~/.spicetify/spicetify`) or via Homebrew (`/opt/homebrew/bin` or `/usr/local/bin`)
 
-> If your spicetify binary is somewhere else, update the `SPICETIFY_BIN` constant at the top of `main.py`.
+> The binary is auto-detected across native and Homebrew installs, and finally from `PATH`. If yours lives somewhere unusual, set the `SPICETIFY_BIN` constant at the top of `main.py` to its full path.
 
 ---
 
@@ -92,6 +92,6 @@ All tunables are at the top of `main.py`:
 
 | Constant | Default | Description |
 |---|---|---|
-| `SPICETIFY_BIN` | `/opt/homebrew/bin/spicetify` | Path to the spicetify binary |
+| `SPICETIFY_BIN` | `""` (auto-detect) | Explicit path to the spicetify binary; leave empty to auto-detect |
 | `POLL_INTERVAL` | `2` | Seconds between process checks |
 | `LOG_FILE` | `~/Library/Logs/spicetify_updater.log` | Log file path |

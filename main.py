@@ -7,6 +7,8 @@ If spicetify is already up to date, Spotify is left running untouched.
 """
 
 import logging
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -15,12 +17,40 @@ from pathlib import Path
 LOG_FILE = Path.home() / "Library/Logs/spicetify_updater.log"
 POLL_INTERVAL = 2
 
-SPICETIFY_BIN = "/opt/homebrew/bin/spicetify"
+SPICETIFY_BIN = ""
 
 SUBPROCESS_ENV = {
-    "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "PATH": os.pathsep.join(
+        [
+            str(Path.home() / ".spicetify"),
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            "/usr/bin",
+            "/bin",
+            "/usr/sbin",
+            "/sbin",
+        ]
+    ),
     "HOME": str(Path.home()),
 }
+
+
+def resolve_spicetify_bin() -> str | None:
+    if SPICETIFY_BIN:
+        return SPICETIFY_BIN if Path(SPICETIFY_BIN).exists() else None
+
+    candidates = [
+        Path.home() / ".spicetify" / "spicetify",  # native install (spicetify.app)
+        Path("/opt/homebrew/bin/spicetify"),        # Homebrew (Apple Silicon)
+        Path("/usr/local/bin/spicetify"),           # Homebrew (Intel)
+        Path.home() / "spicetify-cli" / "spicetify",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+
+    found = shutil.which("spicetify", path=SUBPROCESS_ENV["PATH"])
+    return found
 
 
 def _configure_logging() -> None:
@@ -57,11 +87,10 @@ def launch_spotify() -> None:
     subprocess.Popen(["open", "-a", "Spotify"])
 
 
-def check_for_update() -> bool:
-    """Run `spicetify update`. Returns True if a new version was downloaded."""
+def check_for_update(spicetify_bin: str) -> bool:
     logging.info("Checking for spicetify update...")
     result = subprocess.run(
-        [SPICETIFY_BIN, "update"],
+        [spicetify_bin, "update"],
         capture_output=True,
         text=True,
         env=SUBPROCESS_ENV,
@@ -78,10 +107,10 @@ def check_for_update() -> bool:
     return True
 
 
-def apply_spicetify() -> bool:
+def apply_spicetify(spicetify_bin: str) -> bool:
     logging.info("Running spicetify apply...")
     result = subprocess.run(
-        [SPICETIFY_BIN, "apply"],
+        [spicetify_bin, "apply"],
         capture_output=True,
         text=True,
         env=SUBPROCESS_ENV,
@@ -95,7 +124,16 @@ def apply_spicetify() -> bool:
 
 
 def watch() -> None:
+    spicetify_bin = resolve_spicetify_bin()
+    if spicetify_bin is None:
+        logging.error(
+            "Could not find the spicetify binary. Install spicetify, or set "
+            "SPICETIFY_BIN at the top of main.py to its full path."
+        )
+        sys.exit(1)
+
     logging.info("Spicetify updater started (polling every %ds)", POLL_INTERVAL)
+    logging.info("Using spicetify at %s", spicetify_bin)
     was_running = spotify_pid() is not None
     just_relaunched = False
 
@@ -109,11 +147,11 @@ def watch() -> None:
             else:
                 logging.info("Spotify opened — checking for spicetify update")
                 time.sleep(2)
-                has_update = check_for_update()
+                has_update = check_for_update(spicetify_bin)
                 if has_update:
                     kill_spotify()
                     time.sleep(1)
-                    ok = apply_spicetify()
+                    ok = apply_spicetify(spicetify_bin)
                     time.sleep(1)
                     launch_spotify()
                     if ok:
